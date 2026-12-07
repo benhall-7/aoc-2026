@@ -4,7 +4,7 @@ pub mod day_03;
 pub mod day_04;
 pub mod day_05;
 pub mod day_06;
-// pub mod day_07;
+pub mod day_07;
 // pub mod day_08;
 // pub mod day_09;
 // pub mod day_10;
@@ -27,8 +27,8 @@ fn main() {
         // Box::new(day_03::Day3),
         // Box::new(day_04::Day4),
         // Box::new(day_05::Day5),
-        Box::new(day_06::Day6),
-        // Box::new(day_07::Day7),
+        // Box::new(day_06::Day6),
+        Box::new(day_07::Day7),
         // Box::new(day_08::Day8),
         // Box::new(day_09::Day9),
         // Box::new(day_10::Day10),
