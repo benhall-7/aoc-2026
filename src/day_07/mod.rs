@@ -45,7 +45,7 @@ peg::parser! {
     }
 }
 
-fn get_relations() -> HashMap<String, Relation> {
+fn get_statements() -> Vec<Statement> {
     let input = include_str!("input.txt");
 
     let res = input
@@ -53,7 +53,11 @@ fn get_relations() -> HashMap<String, Relation> {
         .map(|l| statement_parser::statement(l).map_err(|e| format!("{}", e)))
         .collect::<Result<_, _>>();
 
-    let statements: Vec<Statement> = res.unwrap();
+    res.unwrap()
+}
+
+fn get_relations() -> HashMap<String, Relation> {
+    let statements: Vec<Statement> = get_statements();
     statements
         .into_iter()
         .map(|st| match st {
