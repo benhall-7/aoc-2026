@@ -154,9 +154,8 @@ impl Solution for Day7 {
 
         let (x, y) = coord("X");
         match solver.check() {
-            SatResult::Unsat => {
-                println!("UNSAT: cannot satisfy every line at once (part 2 is not plain Solver)");
-            }
+            SatResult::Unsat => println!("UNSAT"),
+            SatResult::Unknown => println!("UNKNOWN"),
             SatResult::Sat => {
                 let coords = solver
                     .get_model()
@@ -169,7 +168,6 @@ impl Solution for Day7 {
                     .expect("sat but no model for X");
                 println!("{:?}", coords);
             }
-            SatResult::Unknown => println!("unknown"),
         }
     }
 }
