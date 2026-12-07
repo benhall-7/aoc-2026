@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use z3::{SatResult, Solver, ast::Int};
+use z3::{SatResult, Solver, ast::Real};
 
 use crate::Solution;
 
@@ -115,37 +115,39 @@ impl Solution for Day7 {
                 }
             })
             .collect();
-        let vars: HashMap<String, Int> = var_names
+        let vars: HashMap<String, Real> = var_names
             .iter()
             .flat_map(|name| {
                 [
-                    (format!("{name}_x"), Int::new_const(format!("{name}_x"))),
-                    (format!("{name}_y"), Int::new_const(format!("{name}_y"))),
+                    (format!("{name}_x"), Real::new_const(format!("{name}_x"))),
+                    (format!("{name}_y"), Real::new_const(format!("{name}_y"))),
                 ]
             })
             .collect();
 
         let coord = |name: &str| (&vars[&format!("{name}_x")], &vars[&format!("{name}_y")]);
+        // Real has no From<i32>. An integer n is the rational n/1.
+        let r = |n: i32| Real::from_rational(i64::from(n), 1);
 
         for st in &statements {
             match st {
                 Statement::Exact(name, x, y) => {
                     let (var_x, var_y) = coord(name);
-                    solver.assert(&var_x.eq(i64::from(*x)));
-                    solver.assert(&var_y.eq(i64::from(*y)));
+                    solver.assert(&var_x.eq(r(*x)));
+                    solver.assert(&var_y.eq(r(*y)));
                 }
                 Statement::Relative(name, dx, dy, name2) => {
                     let (var_x, var_y) = coord(name);
                     let (var2_x, var2_y) = coord(name2);
-                    solver.assert(&var_x.eq(var2_x + *dx));
-                    solver.assert(&var_y.eq(var2_y + *dy));
+                    solver.assert(&var_x.eq(var2_x + r(*dx)));
+                    solver.assert(&var_y.eq(var2_y + r(*dy)));
                 }
                 Statement::Between(name, name2, name3) => {
                     let (var_x, var_y) = coord(name);
                     let (var2_x, var2_y) = coord(name2);
                     let (var3_x, var3_y) = coord(name3);
-                    solver.assert(&var_x.eq(&(var2_x + var3_x) / 2));
-                    solver.assert(&var_y.eq(&(var2_y + var3_y) / 2));
+                    solver.assert((var_x * r(2)).eq(var2_x + var3_x));
+                    solver.assert((var_y * r(2)).eq(var2_y + var3_y));
                 }
             }
         }
@@ -160,8 +162,8 @@ impl Solution for Day7 {
                     .get_model()
                     .and_then(|model| {
                         Some((
-                            model.eval(x, false)?.as_i64()?,
-                            model.eval(y, false)?.as_i64()?,
+                            model.eval(x, true)?.approx_f64() as i32,
+                            model.eval(y, true)?.approx_f64() as i32,
                         ))
                     })
                     .expect("sat but no model for X");
