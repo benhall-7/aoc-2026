@@ -1,4 +1,6 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+
+use z3::{SatResult, Solver, ast::Int};
 
 use crate::Solution;
 
@@ -86,5 +88,82 @@ impl Solution for Day7 {
         println!("{:?}", location_of("SHOVEL", &relations))
     }
 
-    fn problem2(&mut self) {}
+    // let it be known that z3 was a last resort here
+    fn problem2(&mut self) {
+        let input = include_str!("input.txt");
+
+        let res = input
+            .lines()
+            .map(|l| statement_parser::statement(l).map_err(|e| format!("{}", e)))
+            .collect::<Result<_, _>>();
+
+        let statements: Vec<Statement> = res.unwrap();
+
+        let solver = Solver::new();
+
+        let var_names: HashSet<String> = statements
+            .iter()
+            .flat_map(|st| match st {
+                Statement::Exact(name, _, _) => vec![name.clone()],
+                Statement::Relative(name, _, _, name2) => vec![name.clone(), name2.clone()],
+                Statement::Between(name, name2, name3) => {
+                    vec![name.clone(), name2.clone(), name3.clone()]
+                }
+            })
+            .collect();
+        let vars: HashMap<String, Int> = var_names
+            .iter()
+            .flat_map(|name| {
+                [
+                    (format!("{name}_x"), Int::new_const(format!("{name}_x"))),
+                    (format!("{name}_y"), Int::new_const(format!("{name}_y"))),
+                ]
+            })
+            .collect();
+
+        let coord = |name: &str| (&vars[&format!("{name}_x")], &vars[&format!("{name}_y")]);
+
+        for st in &statements {
+            match st {
+                Statement::Exact(name, x, y) => {
+                    let (var_x, var_y) = coord(name);
+                    solver.assert(&var_x.eq(i64::from(*x)));
+                    solver.assert(&var_y.eq(i64::from(*y)));
+                }
+                Statement::Relative(name, dx, dy, name2) => {
+                    let (var_x, var_y) = coord(name);
+                    let (var2_x, var2_y) = coord(name2);
+                    solver.assert(&var_x.eq(var2_x + *dx));
+                    solver.assert(&var_y.eq(var2_y + *dy));
+                }
+                Statement::Between(name, name2, name3) => {
+                    let (var_x, var_y) = coord(name);
+                    let (var2_x, var2_y) = coord(name2);
+                    let (var3_x, var3_y) = coord(name3);
+                    solver.assert(&var_x.eq(&(var2_x + var3_x) / 2));
+                    solver.assert(&var_y.eq(&(var2_y + var3_y) / 2));
+                }
+            }
+        }
+
+        let (x, y) = coord("X");
+        match solver.check() {
+            SatResult::Unsat => {
+                println!("UNSAT: cannot satisfy every line at once (part 2 is not plain Solver)");
+            }
+            SatResult::Sat => {
+                let coords = solver
+                    .get_model()
+                    .and_then(|model| {
+                        Some((
+                            model.eval(x, false)?.as_i64()?,
+                            model.eval(y, false)?.as_i64()?,
+                        ))
+                    })
+                    .expect("sat but no model for X");
+                println!("{:?}", coords);
+            }
+            SatResult::Unknown => println!("unknown"),
+        }
+    }
 }
