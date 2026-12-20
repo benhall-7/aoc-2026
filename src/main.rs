@@ -31,8 +31,8 @@ fn main() {
         // Box::new(day_07::Day7),
         // Box::new(day_08::Day8),
         // Box::new(day_09::Day9),
-        Box::new(day_10::Day10),
-        // Box::new(day_11::Day11),
+        // Box::new(day_10::Day10),
+        Box::new(day_11::Day11),
         // Box::new(day_12::Day12),
     ];
 
@@ -40,7 +40,7 @@ fn main() {
         .iter_mut()
         .enumerate()
         .for_each(|(ind, solution)| {
-            println!("DAY {}:", ind + 1);
+            println!("{}:", ind + 1);
             println!("PART 1");
             solution.problem1();
             println!("PART 2");
